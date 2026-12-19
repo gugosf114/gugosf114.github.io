@@ -56,6 +56,56 @@
     return rotated;
   }
 
+  // Even out shadows and uneven light: compare each pixel with its neighborhood, then drop lone specks.
+  function binarize(data, w, h) {
+    const r = Math.max(8, Math.round(Math.max(w, h) / 60)), W = w + 1;
+    const sums = new Float64Array(W * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) { row += data[(y*w+x)*4]; sums[(y+1)*W+x+1] = sums[y*W+x+1] + row; }
+    }
+    const ink = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y-r), y1 = Math.min(h, y+r+1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x-r), x1 = Math.min(w, x+r+1);
+        const mean = (sums[y1*W+x1] - sums[y0*W+x1] - sums[y1*W+x0] + sums[y0*W+x0]) / ((y1-y0)*(x1-x0));
+        ink[y*w+x] = data[(y*w+x)*4] < mean*.86 - 4 ? 1 : 0;
+      }
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y*w+x;
+      let dark = ink[i];
+      if (dark && x > 0 && y > 0 && x < w-1 && y < h-1) {
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && ink[i+dy*w+dx]) n++;
+        if (n < 2) dark = 0;
+      }
+      data[i*4] = data[i*4+1] = data[i*4+2] = dark ? 0 : 255;
+    }
+  }
+
+  // Keep the words the reader is sure of; drop stamp edges, margin numbers and specks.
+  function cleanText(blocks) {
+    const paragraphs = [];
+    for (const block of blocks || []) for (const paragraph of block.paragraphs || []) {
+      const lines = [];
+      for (const line of paragraph.lines || []) {
+        const words = (line.words || []).filter(word => {
+          const text = word.text.trim(), marks = (text.match(/[\p{L}\p{N}]/gu) || []).length;
+          if (!marks) return false;
+          if (word.confidence >= 60) return true;
+          return word.confidence >= 35 && marks >= 2 && marks / text.length >= .6;
+        });
+        let text = words.map(word => word.text).join(' ').replace(/[|‖¦]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+        text = text.replace(/^(\d{1,2}|[_\-~.]+)\s+(?=\S)/, '');
+        if ((text.match(/\p{L}/gu) || []).length >= 3) lines.push(text);
+      }
+      if (lines.length) paragraphs.push(lines.join('\n'));
+    }
+    return paragraphs.join('\n\n');
+  }
+
   async function prepare(blob) {
     const url = URL.createObjectURL(blob);
     let img;
@@ -92,6 +142,7 @@
       for (let i = 0; i < data.length; i += 4) {
         data[i] = data[i+1] = data[i+2] = (data[i] - low) * 255 / span;
       }
+      binarize(data, canvas.width, canvas.height);
       ctx.putImageData(pixels, 0, 0);
       return straighten(canvas);
     } finally { img?.close?.(); URL.revokeObjectURL(url); }
@@ -107,7 +158,9 @@
     const abort = () => { rejectWorker(new DOMException('Cancelled','AbortError')); };
     signal.addEventListener('abort', abort, {once:true});
     try {
-      const create = Tesseract.createWorker(Snap.languages[source].ocr, 1, {
+      const code = Snap.languages[source].ocr;
+      // Most letters here are in English, so English is always read too.
+      const create = Tesseract.createWorker(code === 'eng' ? 'eng' : code + '+eng', 1, {
         workerPath: new URL('worker.min.js',base).href, corePath:base.href,
         langPath:new URL('lang/', base).href, workerBlobURL:false,
         logger: msg => { if (!signal.aborted) onProgress(msg.status === 'recognizing text' ? msg.progress : undefined); },
@@ -117,8 +170,9 @@
         return created;
       });
       worker = await Promise.race([create, failure]);
-      const result = await Promise.race([worker.recognize(canvas,{rotateAuto:true}),failure]);
-      return result.data.text.trim();
+      await worker.setParameters({user_defined_dpi:'300'});
+      const result = await Promise.race([worker.recognize(canvas,{rotateAuto:true},{text:true,blocks:true}),failure]);
+      return cleanText(result.data.blocks) || result.data.text.trim();
     } finally {
       signal.removeEventListener('abort', abort);
       if (worker) await worker.terminate();
