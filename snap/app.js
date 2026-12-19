@@ -14,7 +14,7 @@
     }).find(code => Object.hasOwn(langs,code)) || 'en';
   }
   let chosen = !firstRun, closingGuard = false;
-  let screen, returnTo = 'home', source = 'en', original = '', translated = '', sample = '',
+  let onlineTranslation = false, screen, returnTo = 'home', source = 'en', original = '', translated = '', sample = '',
       blob, photoURL = '', stream, job, note = '', part = 0, pasted = [], speaking = false, voiceRun = 0, recording;
   const flags = {fil:'ph',es:'mx','zh-Hans':'cn','zh-Hant':'tw',ru:'ru',hy:'am',vi:'vn',ko:'kr',en:'us'};
   const paths = {
@@ -105,7 +105,7 @@
     } else if (next==='review') {
       html=inner(title('review','editHint')+notice()+'<div class="sheet"><label for="original" class="sheet-head">'+icon('letter')+esc(w('original'))+' · '+esc(langs[source].name)+'</label><textarea id="original" lang="'+source+'">'+esc(original)+'</textarea>'+(!sample?sourceSelect():'')+(photoURL?'<details><summary>'+esc(w('showPhoto'))+'</summary><img class="original-image" alt="'+esc(w('original'))+'" src="'+photoURL+'"></details>':'')+'</div><div class="actions">'+btn('translate',target('translate'),'primary','book')+(blob?btn('retry',w('tryAgain'))+btn('upload',w('newPhoto')):'')+'</div>');
     } else if (next==='result') {
-      html=inner(title('result')+'<article class="sheet"><div class="sheet-head">'+icon('letter')+esc(translated?langs[lang].name:w('originalOnly'))+'</div>'+(translated?'<div class="reader-actions">'+btn('play',w('play'),'outline','play')+'</div><p id="voice-note" class="voice-note" role="status" hidden></p>':'')+'<p class="letter-body" lang="'+(translated?lang:source)+'">'+(isSample() ? '<strong class="sender">'+esc(samples[sample][lang][0])+'</strong>'+esc(samples[sample][lang].slice(1,3).join('\n\n')) : esc(translated||original))+'</p>'+(translated && source!==lang?'<details class="compare"><summary>'+esc(w('original'))+' · '+esc(langs[source].name)+'</summary><p class="letter-body" lang="'+source+'">'+esc(original)+'</p></details>':'')+'</article>'+(isSample()?'<div class="plain-box"><h2>'+esc(w('plain'))+'</h2><p>'+esc(samples[sample][lang][3])+'</p></div>':'')+externalLinks()+'<div class="small-actions">'+btn('another',w('another'),'text-button','letter')+'</div>');
+      html=inner(title('result')+'<article class="sheet"><div class="sheet-head">'+icon('letter')+esc(translated?langs[lang].name:w('originalOnly'))+'</div>'+(translated?'<div class="reader-actions">'+btn('play',w('play'),'outline','play')+'</div><p id="voice-note" class="voice-note" role="status" hidden></p>':'')+'<p class="letter-body" lang="'+(translated?lang:source)+'">'+(isSample() ? '<strong class="sender">'+esc(samples[sample][lang][0])+'</strong>'+esc(samples[sample][lang].slice(1,3).join('\n\n')) : esc(translated||original))+'</p>'+(translated && onlineTranslation && !isSample()?'<p class="voice-note">'+esc(w('translateNote'))+'</p>':'')+(translated && source!==lang?'<details class="compare"><summary>'+esc(w('original'))+' · '+esc(langs[source].name)+'</summary><p class="letter-body" lang="'+source+'">'+esc(original)+'</p></details>':'')+'</article>'+(isSample()?'<div class="plain-box"><h2>'+esc(w('plain'))+'</h2><p>'+esc(samples[sample][lang][3])+'</p></div>':'')+externalLinks()+'<div class="small-actions">'+btn('another',w('another'),'text-button','letter')+'</div>');
     }
     if (html) $('app').innerHTML=html;
     const heading=$('app').querySelector('h1'); heading?.focus({preventScroll:true}); window.scrollTo(0,0);
@@ -172,16 +172,24 @@
     } catch { if(signal.aborted) return; note='ocrError'; }
     show('review');
   }
+  async function googleTranslate(text,from,to,signal) {
+    const url='https://translate.googleapis.com/translate_a/single?'+new URLSearchParams({client:'gtx',sl:from,tl:to,dt:'t'});
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(text),signal});
+    if(!res.ok) throw new Error('translate '+res.status);
+    const data=await res.json();
+    return (data[0]||[]).map(part=>part[0]||'').join('');
+  }
   async function translate() {
     original=$('original').value.trim(); if(!original) return;
     translated=''; part=0; pasted=[];
     if(isSample() || source===lang) {
       translated=isSample()?sampleText(sample,lang):original; show('result'); return;
     }
-    if(!window.Translator) {show('result');return;}
     const signal=busy('translating','download');
     let translator;
-    try {
+    onlineTranslation=false;
+    // Chrome on a computer can translate on the device. Phones can't yet, so they use Google Translate online.
+    if(window.Translator) try {
       const opts={sourceLanguage:langs[source].api,targetLanguage:langs[lang].api};
       if(await Translator.availability(opts)!=='unavailable' && !signal.aborted) {
         translator=await Translator.create({...opts,signal,monitor(m){m.addEventListener('downloadprogress',e=>{if(!signal.aborted) $('progress').value=e.loaded;});}});
@@ -189,8 +197,13 @@
         for(const section of chunks(original)) output.push(await translator.translate(section,{signal}));
         if(!signal.aborted) translated=output.join('\n');
       }
-    } catch { /* The result screen offers Google Translate. */ }
+    } catch { /* Fall through to the online translation. */ }
     finally {translator?.destroy();}
+    if(!translated && !signal.aborted && navigator.onLine!==false) try {
+      const output=[];
+      for(const section of chunks(original)) output.push(await googleTranslate(section,langs[source].google,langs[lang].google,signal));
+      if(!signal.aborted && output.join('').trim()) {translated=output.join('\n'); onlineTranslation=true;}
+    } catch { /* The result screen still offers Google Translate and the paste box. */ }
     if(!signal.aborted) show('result');
   }
   function readAloud(useRecording=true) {
