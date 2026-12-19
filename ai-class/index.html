@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 html{font-size:var(--fs)}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
-body.big{--fs:22px}
+html.big{--fs:22px}
 a{color:var(--sea)}
 header{background:var(--teal);color:#fff;padding:.8rem 1rem;position:sticky;top:0;z-index:5}
 .bar{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
@@ -78,8 +78,9 @@ textarea{min-height:7rem}
 .small{font-size:.85rem}
 footer{max-width:980px;margin:0 auto;padding:1rem;color:var(--slate);font-size:.8rem;border-top:1px solid var(--fog)}
 
-body.teach{--fs:26px}
-body.teach main{max-width:1280px}
+html.teach{--fs:26px}
+html.teach main{max-width:1280px}
+main:focus{outline:none}
 .tpanel{display:grid;grid-template-columns:1fr auto;gap:1rem;background:#fff7ee;border:2px solid var(--sun);border-radius:16px;padding:1rem;margin:.6rem 0 1rem;align-items:start}
 .tpanel .qr{background:#fff;padding:.5rem;border-radius:12px;text-align:center;font-size:.7rem;color:var(--slate);max-width:240px}
 .tpanel .qr svg{width:200px;height:200px;display:block}
@@ -2717,13 +2718,14 @@ const NOTES={
 function teachPanel(id){
   const url=BASE+(id&&id!=="home"?"#"+id:"");
   const n=NOTES[id]||[];
+  if(id==="home")return `<div class="tpanel noprint" style="grid-template-columns:1fr"><div class="tnotes"><h3>Speaking notes</h3><ul>${n.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
   return `<div class="tpanel noprint"><div class="tnotes"><h3>Speaking notes</h3><ul>${n.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div class="qr">${qrSVG(url)}Scan to open this on your phone<b>${esc(url.replace(/^https:\/\//,""))}</b></div></div>`;
 }
 function homeQR(){return `<div class="homeqr"><div>${qrSVG(BASE)}</div><div><h2 style="margin-top:0">Open the class on your phone</h2><p class="lead">Point your phone camera at the square, or type:</p><p style="font-size:1.4rem;font-weight:800;word-break:break-all">${esc(BASE.replace(/^https:\/\//,""))}</p><p class="muted">No account. No app to install.</p></div></div>`}
 let step=0;
-function applySteps(){const lb=$("#lb");if(!lb)return;const kids=[...lb.children].filter(k=>!k.matches("h1,.lead"));
-  if(!document.body.classList.contains("teach")||!kids.length){kids.forEach(k=>k.classList.remove("lbhide"));const st=$("#stepper");if(st)st.remove();return}
-  step=Math.max(0,Math.min(step,kids.length-1));kids.forEach((k,i)=>k.classList.toggle("lbhide",i>step));
+function applySteps(){const lb=$("#lb");if(!lb)return;const all=[...lb.children].filter(k=>!k.matches("h1,.lead"));const kids=all.filter(k=>!k.matches("h2,h3"));
+  if(!document.documentElement.classList.contains("teach")||!kids.length||(location.hash||"#home")==="#home"){all.forEach(k=>k.classList.remove("lbhide"));const st=$("#stepper");if(st)st.remove();return}
+  step=Math.max(0,Math.min(step,kids.length-1));kids.forEach((k,i)=>k.classList.toggle("lbhide",i>step));all.filter(k=>k.matches("h2,h3")).forEach(h=>{let n=h.nextElementSibling;while(n&&n.matches("h2,h3"))n=n.nextElementSibling;h.classList.toggle("lbhide",!n||n.classList.contains("lbhide"))});
   let st=$("#stepper");if(!st){lb.insertAdjacentHTML("afterend",`<div class="stepper noprint" id="stepper"><button class="btn alt" id="stPrev">◀ Back</button><span id="stCount"></span><button class="btn" id="stNext">Next step ▶</button><button class="btn alt" id="stAll">Show all</button></div>`);
     $("#stPrev").onclick=()=>{step--;applySteps()};$("#stNext").onclick=()=>{step++;applySteps();const v=[...$("#lb").children].filter(k=>!k.classList.contains("lbhide")).pop();if(v)v.scrollIntoView({block:"nearest",behavior:"smooth"})};$("#stAll").onclick=()=>{step=1e9;applySteps()}}
   $("#stCount").textContent=`Step ${step+1} of ${kids.length}`;}
@@ -2733,7 +2735,7 @@ function render(){
   const id=(location.hash||"#home").slice(1);
   const view=V[id]||V.home;
   const app=$("#app");
-  const teach=document.body.classList.contains("teach");
+  const teach=document.documentElement.classList.contains("teach");
   app.innerHTML=(teach&&id==="home"?homeQR():"")+`<div id="lb">${view()}</div>`;
   if(teach)$("#lb").insertAdjacentHTML("beforebegin",teachPanel(V[id]?id:"home"));
   step=0;
@@ -2842,9 +2844,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if
   else{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(x){}ta.remove()}});
 /* settings */
 $("#lang").value=state.lang;$("#lang").addEventListener("change",e=>{state.lang=e.target.value;save();refreshTry()});
-const bb=$("#bigBtn");const applyBig=()=>{document.body.classList.toggle("big",!!state.big);bb.setAttribute("aria-pressed",String(!!state.big))};applyBig();
+const bb=$("#bigBtn");const applyBig=()=>{document.documentElement.classList.toggle("big",!!state.big);bb.setAttribute("aria-pressed",String(!!state.big))};applyBig();
 bb.addEventListener("click",()=>{state.big=!state.big;save();applyBig()});
-const tb=$("#teachBtn");const applyTeach=()=>{document.body.classList.toggle("teach",!!state.teach);tb.setAttribute("aria-pressed",String(!!state.teach));tb.textContent=state.teach?"Leave Teach mode":"Teach"};applyTeach();
+const tb=$("#teachBtn");const applyTeach=()=>{document.documentElement.classList.toggle("teach",!!state.teach);tb.setAttribute("aria-pressed",String(!!state.teach));tb.textContent=state.teach?"Leave Teach mode":"Teach"};applyTeach();
 tb.addEventListener("click",()=>{state.teach=!state.teach;save();applyTeach();render()});
 document.addEventListener("keydown",e=>{if(!state.teach||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight"&&$("#stNext")){$("#stNext").click()}if(e.key==="ArrowLeft"&&$("#stPrev")){$("#stPrev").click()}});
 window.addEventListener("hashchange",render);render();
