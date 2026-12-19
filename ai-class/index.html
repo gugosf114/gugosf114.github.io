@@ -81,11 +81,11 @@ footer{max-width:980px;margin:0 auto;padding:1rem;color:var(--slate);font-size:.
 html.teach{--fs:26px}
 html.teach main{max-width:1280px}
 main:focus{outline:none}
-.tpanel{display:grid;grid-template-columns:1fr auto;gap:1rem;background:#fff7ee;border:2px solid var(--sun);border-radius:16px;padding:1rem;margin:.6rem 0 1rem;align-items:start}
-.tpanel .qr{background:#fff;padding:.5rem;border-radius:12px;text-align:center;font-size:.7rem;color:var(--slate);max-width:240px}
-.tpanel .qr svg{width:200px;height:200px;display:block}
-.tpanel .qr b{display:block;font-size:.75rem;color:var(--ink);word-break:break-all}
-.tnotes{font-size:.85rem}
+.tpanel{display:grid;grid-template-columns:1fr auto;gap:1rem;background:#fff7ee;border:2px solid var(--sun);border-radius:16px;padding:.6rem .9rem;margin:.4rem 0 .8rem;align-items:start}
+.tpanel .qr{background:#fff;padding:.4rem;border-radius:12px;text-align:center;font-size:.55rem;color:var(--slate);width:190px}
+.tpanel .qr svg{width:150px;height:150px;display:block;margin:0 auto}
+.tpanel .qr b{display:block;font-size:.6rem;color:var(--ink);overflow-wrap:anywhere}
+.tnotes{font-size:.75rem}.tnotes ul{margin:.2rem 0;padding-left:1.2rem}
 .tnotes h3{margin:0 0 .3rem;font-size:.9rem;color:var(--sun)}
 .stepper{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;padding:.5rem 0;border-top:2px solid var(--fog);z-index:4}
 .homeqr{display:grid;grid-template-columns:auto 1fr;gap:1.5rem;align-items:center;background:var(--fog);border-radius:16px;padding:1.2rem;margin:1rem 0}
@@ -2692,7 +2692,7 @@ function qcSummary(){const b=state.qc&&state.qc.before,a=state.qc&&state.qc.afte
 
 /* ---------- Teach mode ---------- */
 const LIVE="https://mybakingcreations.com/ai-class/";
-const BASE=(/^https?:$/.test(location.protocol)&&/mybakingcreations\.com$|github\.io$/.test(location.hostname))?location.href.split("#")[0]:LIVE;
+const BASE=(/^https?:$/.test(location.protocol)&&/mybakingcreations\.com$|github\.io$/.test(location.hostname))?location.origin+location.pathname:LIVE;
 function qrSVG(url){try{const q=qrcode(0,"M");q.addData(url);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return""}}
 const NOTES={
  home:["Welcome. Ask everyone to scan the code and open the class on their phone.","No account, no app to install. It works in any browser.","Start with the 4 quick questions. A guess is fine."],
