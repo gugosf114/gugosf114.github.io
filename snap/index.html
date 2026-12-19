@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FBF6EA"><meta name="description" content="Photograph a letter and read it in your language. A free tool from the AI for Everyday Life class.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Snap a letter">
+<title>Snap a letter</title>
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<script defer src="languages.js"></script><script defer src="letters.js"></script><script defer src="reader.js"></script><script defer src="app.js"></script>
+</head><body>
+<header class="mast"><div class="mast-inner"><div class="brand"><img src="assets/mark.svg" width="44" height="44" alt=""><span id="brand">Snap a letter</span></div><button type="button" id="language-button" class="lang-switch" hidden></button></div></header>
+<main id="app"></main>
+<div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+<input id="library" type="file" accept="image/*" hidden><input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
+<noscript>Turn on JavaScript to read a letter.</noscript>
+</body></html>
