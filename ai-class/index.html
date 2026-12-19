@@ -2465,7 +2465,8 @@ V.home=()=>{
   <h2>Class 2 · AI for Work and Life</h2><div class="grid">${C2.map(tile).join("")}</div>
   <h2>Finish</h2><div class="grid">
    <a class="tile ${state.name?"done":""}" href="#cert"><span class="n">★</span><b>My certificate</b><span class="d">Your name and what you practiced.</span></a>
-   <a class="tile" href="#card"><span class="n">✎</span><b>Take-home card</b><span class="d">The habits on one page. Print or keep.</span></a></div>`;
+   <a class="tile" href="#card"><span class="n">✎</span><b>Take-home card</b><span class="d">The habits on one page. Print or keep.</span></a>
+   <a class="tile" href="#tools"><span class="n">+</span><b>Free tools</b><span class="d">Three phone apps that help with letters, typing and noise problems.</span></a></div>`;
 };
 
 /* Class 1 */
@@ -2563,6 +2564,7 @@ V.c1g=()=>`<h1>A real letter, in three steps</h1><p class="lead">Use this made-u
 <textarea id="draft">Hello, I received the $48 bill due June 18. Could you tell me how to ask for more time to pay? Thank you.</textarea>
 <p class="muted small">Change the words so they sound like you.</p>
 <div id="draftBtns"></div>
+<p class="muted small">Have a paper letter at home? The free <a href="#tools">Snap a letter</a> app reads it from a photo.</p>
 <button class="btn sun" data-finish>I wrote my reply</button><span id="doneNote" class="muted"></span>`;
 const DRAFTS={office:"Hello, I received the $48 bill due June 18. Could you tell me how to ask for more time to pay? Thank you.",landlord:"Hello, water is leaking under my kitchen sink since Monday. When can someone come to fix it? Thank you.",clinic:"Hello, I need to move my appointment. Is there a morning time available next week? Thank you."};
 
@@ -2666,6 +2668,14 @@ ${state.qc&&state.qc.after?`<p>Quick check: ${qcScore(state.qc.before)} of ${QC.
 <p class="muted small">Daly City · ${new Date().toLocaleDateString()}</p></div>
 <p><button class="btn" onclick="window.print()">Print or save as PDF</button></p>`;
 };
+V.tools=()=>`<h1>Free tools</h1><p class="lead">Three phone apps made by the class instructor. Try them at home if they help.</p>
+<div class="card white"><div class="label">Snap a letter · any phone</div><p>Take a photo of a letter. The app reads the words on your phone and helps you understand it in your language: English, Spanish, Tagalog, Chinese, Russian, Armenian, Vietnamese or Korean. Free, no account, and the photo stays on your phone.</p>
+<a class="btn" href="https://mybakingcreations.com/snap/" target="_blank" rel="noopener">Open Snap a letter</a><p class="muted small">Tip: open it, then choose “Add to Home screen” so it works like an app.</p></div>
+<div class="card white"><div class="label">WiM: What I Meant · Android</div><p>A voice typing keyboard. Speak naturally and it types a clean, clear message. The free mode works in English right on the phone, with no account and no internet. Paid plans add 12 languages.</p>
+<a class="btn" href="https://play.google.com/store/apps/details?id=com.wimlabs.wim" target="_blank" rel="noopener">Get it on Google Play</a> <a class="btn alt" href="https://github.com/abrahamyants/wim-android" target="_blank" rel="noopener">Code on GitHub</a></div>
+<div class="card white"><div class="label">NoiseFile · Android</div><p>Keeps a dated log of noise problems where you live and helps you put together a complaint for your city. Covers 54 California cities, including Daly City. Free to start, works offline, no account.</p>
+<a class="btn" href="https://play.google.com/store/apps/details?id=com.wimlabs.noisefile" target="_blank" rel="noopener">Get it on Google Play</a> <a class="btn alt" href="https://github.com/gugosf114/noisefile-android" target="_blank" rel="noopener">Code on GitHub</a></div>
+<a class="btn" href="#home">← All lessons</a>`;
 V.card=()=>`<h1>Take-home card</h1>
 <div class="card"><h3 style="margin-top:0">1. Ask with details</h3><p><b>Who</b> you are · <b>What</b> you need · <b>Details</b> (names, dates, numbers) · <b>How</b> (length, tone, language).</p></div>
 <div class="card"><h3 style="margin-top:0">2. Keep talking</h3><p>“Shorter.” “More polite.” “Simpler words.” “Give me two options.” “Now in my language, so I can check.”</p></div>
@@ -2713,7 +2723,8 @@ const NOTES={
  c2g:["Ask who runs a business or does side work.","Pick one job and try it live.","Check the math: AI can add wrong. 12 × $30 = $360."],
  c2h:["Read each message. Hands up: scam or check on my own?","A real job pays you. You never pay to get a job.","New since AI: a voice that sounds like family. Hang up and call back on the number you have."],
  cert:["Everyone types their name. The certificate lists what they practiced on their own phone.","Print or save as PDF. Collect quick feedback for the grant report."],
- card:["The five habits on one page. Print copies for the room."]
+ card:["The five habits on one page. Print copies for the room."],
+ tools:["Optional, for the end of either class. Show Snap a letter on the projector with the practice letter.","WiM and NoiseFile are Android apps. Snap a letter works on any phone with a browser."]
 };
 function teachPanel(id){
   const url=BASE+(id&&id!=="home"?"#"+id:"");
