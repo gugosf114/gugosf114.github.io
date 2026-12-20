@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'snap-letter:' + scope + ':';
-const version = prefix + '13';
+const version = prefix + '14';
 const shell = [
   './','index.html','style.css','languages.js','letters.js','reader.js','app.js','manifest.webmanifest',
   'assets/coast.svg','assets/mark.svg','assets/atkinson.ttf','assets/bricolage.ttf',

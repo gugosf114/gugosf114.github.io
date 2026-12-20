@@ -174,7 +174,11 @@
   }
   async function googleTranslate(text,from,to,signal) {
     const url='https://translate.googleapis.com/translate_a/single?'+new URLSearchParams({client:'gtx',sl:from,tl:to,dt:'t'});
-    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(text),signal});
+    const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),20000);
+    signal.addEventListener('abort',()=>stop.abort(),{once:true});
+    let res;
+    try { res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(text),signal:stop.signal}); }
+    finally { clearTimeout(timer); }
     if(!res.ok) throw new Error('translate '+res.status);
     const data=await res.json();
     return (data[0]||[]).map(part=>part[0]||'').join('');
@@ -185,17 +189,18 @@
     if(isSample() || source===lang) {
       translated=isSample()?sampleText(sample,lang):original; show('result'); return;
     }
-    const signal=busy('translating','download');
+    const signal=busy('translating');
     let translator;
     onlineTranslation=false;
     // Use Chrome's own translator only when its language pack is already on the device; a download can stall for minutes.
     // Otherwise (and on phones, which have no built-in translator) use Google Translate online.
+    const within=(promise,ms)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))]);
     if(window.Translator) try {
       const opts={sourceLanguage:langs[source].api,targetLanguage:langs[lang].api};
-      if(await Translator.availability(opts)==='available' && !signal.aborted) {
-        translator=await Translator.create({...opts,signal,monitor(m){m.addEventListener('downloadprogress',e=>{if(!signal.aborted) $('progress').value=e.loaded;});}});
+      if(await within(Translator.availability(opts),3000)==='available' && !signal.aborted) {
+        translator=await within(Translator.create({...opts,signal}),5000);
         const output=[];
-        for(const section of chunks(original)) output.push(await translator.translate(section,{signal}));
+        for(const section of chunks(original)) output.push(await within(translator.translate(section,{signal}),15000));
         if(!signal.aborted) translated=output.join('\n');
       }
     } catch { /* Fall through to the online translation. */ }
