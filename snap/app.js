@@ -299,5 +299,5 @@
   window.addEventListener('pagehide',()=>{stopCamera();stopVoice();job?.abort();});
   window.speechSynthesis?.getVoices();
   show(firstRun?'languages':'home');
-  if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();

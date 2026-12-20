@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'snap-letter:' + scope + ':';
-const version = prefix + '14';
+const version = prefix + '15';
 const shell = [
   './','index.html','style.css','languages.js','letters.js','reader.js','app.js','manifest.webmanifest',
   'assets/coast.svg','assets/mark.svg','assets/atkinson.ttf','assets/bricolage.ttf',
@@ -9,7 +9,7 @@ const shell = [
 ].map(path=>new URL(path,scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(version);
-  await cache.addAll(shell); await self.skipWaiting();
+  await cache.addAll(shell.map(url=>new Request(url,{cache:'reload'}))); await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const name of await caches.keys()) if(name.startsWith(prefix)&&name!==version) await caches.delete(name);
@@ -23,10 +23,23 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(version);
     const key=req.mode==='navigate'?shell[0]:req;
-    const cached=await cache.match(key);
-    if(cached)return cached;
-    const res=await fetch(req);
-    if(res.ok && ocr)await cache.put(req,res.clone());
-    return res;
+    // The reading files are large and never change, so they come from the cache first.
+    if(ocr){
+      const cached=await cache.match(key);
+      if(cached)return cached;
+      const res=await fetch(req);
+      if(res.ok)await cache.put(req,res.clone());
+      return res;
+    }
+    // App files come from the network first, so a fix reaches the phone at once; the cache is for offline use.
+    try{
+      const res=await fetch(req.mode==='navigate'?new Request(shell[0],{cache:'no-cache'}):new Request(req,{cache:'no-cache'}));
+      if(res.ok)await cache.put(key,res.clone());
+      return res;
+    }catch(e){
+      const cached=await cache.match(key);
+      if(cached)return cached;
+      throw e;
+    }
   })());
 });
