@@ -188,10 +188,11 @@
     const signal=busy('translating','download');
     let translator;
     onlineTranslation=false;
-    // Chrome on a computer can translate on the device. Phones can't yet, so they use Google Translate online.
+    // Use Chrome's own translator only when its language pack is already on the device; a download can stall for minutes.
+    // Otherwise (and on phones, which have no built-in translator) use Google Translate online.
     if(window.Translator) try {
       const opts={sourceLanguage:langs[source].api,targetLanguage:langs[lang].api};
-      if(await Translator.availability(opts)!=='unavailable' && !signal.aborted) {
+      if(await Translator.availability(opts)==='available' && !signal.aborted) {
         translator=await Translator.create({...opts,signal,monitor(m){m.addEventListener('downloadprogress',e=>{if(!signal.aborted) $('progress').value=e.loaded;});}});
         const output=[];
         for(const section of chunks(original)) output.push(await translator.translate(section,{signal}));
